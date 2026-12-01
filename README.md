@@ -30,8 +30,11 @@ XAML:
 1. Open **View > Other Windows > CommentFilter**.
 2. Untick a path to hide its comments in every open editor. Tick it again to show them.
 3. **Show all** ticks everything again.
+4. Click the arrow next to a path to see its **steps in order** (`LOGIN-01`, `LOGIN-02`, ...). **Double-click** a step to jump to it in the code. If that path was hidden, it is shown again.
 
 Your choices are remembered per solution (or per folder when you open a folder).
+
+Use it together with the **Comment Links** extension: pick one path, read its steps in the panel, and Ctrl+click the `link:` in a step to follow the flow from file to file.
 
 ## Privacy and security
 

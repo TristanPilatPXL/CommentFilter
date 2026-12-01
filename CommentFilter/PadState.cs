@@ -11,11 +11,22 @@ using Microsoft.VisualStudio.Shell.Interop;
 
 namespace CommentFilter
 {
+    internal sealed class PadStap
+    {
+        public string Pad = "";
+        public string Label = "";
+        public int Nummer;
+        public string Tekst = "";
+        public string Bestand = "";
+        public int Regel;
+    }
+
     internal static class PadState
     {
         static readonly object slot = new object();
         static readonly HashSet<string> uit = new HashSet<string>();
         static readonly Dictionary<string, int> bekend = new Dictionary<string, int>();
+        static readonly Dictionary<string, List<PadStap>> stappen = new Dictionary<string, List<PadStap>>();
 
         static string? sleutel;
 
@@ -33,6 +44,7 @@ namespace CommentFilter
                 sleutel = nieuw;
                 uit.Clear();
                 bekend.Clear();
+                stappen.Clear();
                 foreach (var pad in Lees(nieuw))
                     uit.Add(pad);
             }
@@ -163,13 +175,23 @@ namespace CommentFilter
                 BekendGewijzigd?.Invoke();
         }
 
-        public static void ZetTelling(Dictionary<string, int> telling)
+        public static List<PadStap> Stappen(string pad)
+        {
+            lock (slot)
+                return stappen.TryGetValue(pad, out var lijst) ? lijst.ToList() : new List<PadStap>();
+        }
+
+        public static void ZetScan(Dictionary<string, List<PadStap>> nieuw)
         {
             lock (slot)
             {
                 bekend.Clear();
-                foreach (var kv in telling)
-                    bekend[kv.Key] = kv.Value;
+                stappen.Clear();
+                foreach (var kv in nieuw)
+                {
+                    bekend[kv.Key] = kv.Value.Count;
+                    stappen[kv.Key] = kv.Value.OrderBy(s => s.Nummer).ThenBy(s => s.Bestand, StringComparer.OrdinalIgnoreCase).ThenBy(s => s.Regel).ToList();
+                }
             }
             BekendGewijzigd?.Invoke();
         }
@@ -180,7 +202,8 @@ namespace CommentFilter
         const int MaxBestanden = 5000;
 
         static readonly string[] Negeer = { "bin", "obj", ".git", ".vs", "node_modules", "packages" };
-        static readonly Regex Kop = new Regex(@"(?://!|<!--\s*!)\s*=+\s*([A-Z]+)-\d+:", RegexOptions.Compiled);
+        static readonly Regex Kop = new Regex(@"(?://!|<!--\s*!)\s*=+\s*([A-Z]+)-(\d+):\s*(.*)$", RegexOptions.Compiled);
+        static readonly Regex Staart = new Regex(@"\s*=+\s*(-->)?\s*$|\s*-->\s*$", RegexOptions.Compiled);
 
         public static Task ScanAsync(string map)
         {
@@ -188,10 +211,10 @@ namespace CommentFilter
             {
                 try
                 {
-                    var telling = new Dictionary<string, int>();
+                    var gevonden = new Dictionary<string, List<PadStap>>();
                     foreach (var bestand in Bestanden(map).Take(MaxBestanden))
                     {
-                        IEnumerable<string> regels;
+                        string[] regels;
                         try
                         {
                             regels = File.ReadAllLines(bestand);
@@ -201,17 +224,27 @@ namespace CommentFilter
                             continue;
                         }
 
-                        foreach (var regel in regels)
+                        for (int i = 0; i < regels.Length; i++)
                         {
-                            var m = Kop.Match(regel);
+                            var m = Kop.Match(regels[i]);
                             if (!m.Success)
                                 continue;
                             var pad = m.Groups[1].Value;
-                            telling.TryGetValue(pad, out int aantal);
-                            telling[pad] = aantal + 1;
+                            if (!gevonden.TryGetValue(pad, out var lijst))
+                                gevonden[pad] = lijst = new List<PadStap>();
+                            int.TryParse(m.Groups[2].Value, out int nummer);
+                            lijst.Add(new PadStap
+                            {
+                                Pad = pad,
+                                Label = pad + "-" + m.Groups[2].Value,
+                                Nummer = nummer,
+                                Tekst = Staart.Replace(m.Groups[3].Value, "").Trim(),
+                                Bestand = bestand,
+                                Regel = i + 1,
+                            });
                         }
                     }
-                    PadState.ZetTelling(telling);
+                    PadState.ZetScan(gevonden);
                 }
                 catch
                 {

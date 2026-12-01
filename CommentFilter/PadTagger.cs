@@ -29,13 +29,12 @@ namespace CommentFilter
 
         public bool IsDefaultCollapsed => Verborgen;
         public bool IsImplementation => false;
-        public object CollapsedForm { get; }
+        public object CollapsedForm => new System.Windows.Controls.Border { Width = 0, Height = 0 };
         public object CollapsedHintForm { get; set; }
 
         public PadRegionTag(string[] paden, string collapsedForm, string hint)
         {
             Paden = paden;
-            CollapsedForm = collapsedForm;
             CollapsedHintForm = hint;
         }
     }

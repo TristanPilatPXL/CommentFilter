@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
-    <Identity Id="CommentFilter.ee9babdb-a0de-4732-b8a2-aba9628acb14" Version="1.0" Language="en-US" Publisher="TristanPilatPXL" />
+    <Identity Id="CommentFilter.ee9babdb-a0de-4732-b8a2-aba9628acb14" Version="1.1" Language="en-US" Publisher="TristanPilatPXL" />
     <DisplayName>CommentFilter</DisplayName>
     <Description>Hide numbered path comments per path with a checkbox panel. Your files are never modified, only the editor view changes.</Description>
     <MoreInfo>https://github.com/TristanPilatPXL/CommentFilter</MoreInfo>

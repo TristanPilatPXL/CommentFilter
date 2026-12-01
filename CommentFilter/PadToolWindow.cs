@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.PlatformUI;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
@@ -23,6 +24,7 @@ namespace CommentFilter
     internal sealed class PadPaneel : UserControl
     {
         readonly StackPanel lijst = new StackPanel();
+        readonly System.Collections.Generic.HashSet<string> geopend = new System.Collections.Generic.HashSet<string>();
 
         public PadPaneel()
         {
@@ -101,16 +103,73 @@ namespace CommentFilter
                 };
                 cb.SetResourceReference(ForegroundProperty, EnvironmentColors.ToolWindowTextBrushKey);
                 cb.Click += (s, e) => PadState.ZetUit(pad, cb.IsChecked != true);
-                lijst.Children.Add(cb);
+
+                var stappen = PadState.Stappen(pad);
+                if (stappen.Count == 0)
+                {
+                    lijst.Children.Add(cb);
+                    continue;
+                }
+
+                var stapLijst = new ListBox { BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent, Margin = new Thickness(16, 2, 0, 6) };
+                stapLijst.SetResourceReference(ForegroundProperty, EnvironmentColors.ToolWindowTextBrushKey);
+                ScrollViewer.SetHorizontalScrollBarVisibility(stapLijst, ScrollBarVisibility.Disabled);
+                foreach (var stap in stappen)
+                {
+                    var tekst = new TextBlock
+                    {
+                        Text = stap.Label + "   " + stap.Tekst + "   (" + Path.GetFileName(stap.Bestand) + ")",
+                        TextWrapping = TextWrapping.Wrap,
+                    };
+                    tekst.SetResourceReference(TextBlock.ForegroundProperty, EnvironmentColors.ToolWindowTextBrushKey);
+                    stapLijst.Items.Add(new ListBoxItem { Content = tekst, Tag = stap });
+                }
+                stapLijst.MouseDoubleClick += (s, e) =>
+                {
+                    if (stapLijst.SelectedItem is ListBoxItem item && item.Tag is PadStap gekozen)
+                        OpenStap(gekozen);
+                };
+
+                var uitklap = new Expander { Header = cb, Content = stapLijst, IsExpanded = geopend.Contains(pad) };
+                uitklap.Expanded += (s, e) => geopend.Add(pad);
+                uitklap.Collapsed += (s, e) => geopend.Remove(pad);
+                lijst.Children.Add(uitklap);
+            }
+        }
+
+        System.Collections.Generic.IEnumerable<CheckBox> Vinkjes()
+        {
+            foreach (var kind in lijst.Children)
+            {
+                if (kind is CheckBox cb)
+                    yield return cb;
+                else if (kind is Expander uitklap && uitklap.Header is CheckBox kop)
+                    yield return kop;
             }
         }
 
         void Synchroniseer()
         {
-            foreach (var kind in lijst.Children)
+            foreach (var cb in Vinkjes())
             {
-                if (kind is CheckBox cb && cb.Tag is string pad)
+                if (cb.Tag is string pad)
                     cb.IsChecked = !PadState.IsUit(pad);
+            }
+        }
+
+        static void OpenStap(PadStap stap)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            PadState.ZetUit(stap.Pad, false);
+            try
+            {
+                VsShellUtilities.OpenDocument(ServiceProvider.GlobalProvider, stap.Bestand, VSConstants.LOGVIEWID_TextView, out _, out _, out IVsWindowFrame venster);
+                var weergave = VsShellUtilities.GetTextView(venster);
+                weergave.SetCaretPos(stap.Regel - 1, 0);
+                weergave.CenterLines(stap.Regel - 1, 1);
+            }
+            catch
+            {
             }
         }
 

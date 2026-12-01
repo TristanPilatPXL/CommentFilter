@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <Extern href="stdidcmd.h" />
+  <Extern href="vsshlids.h" />
+
+  <Commands package="guidCommentFilterPackage">
+    <Buttons>
+      <Button guid="guidCommentFilterCmdSet" id="ToonPaneelCommandId" priority="0x0100" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_WNDO_OTRWNDWS1" />
+        <Strings>
+          <ButtonText>CommentFilter</ButtonText>
+        </Strings>
+      </Button>
+    </Buttons>
+  </Commands>
+
+  <Symbols>
+    <GuidSymbol name="guidCommentFilterPackage" value="{513db9b7-930d-4544-9626-e134cb696375}" />
+    <GuidSymbol name="guidCommentFilterCmdSet" value="{7c3a8f12-5b6e-4d21-9f0a-2e8d4c6b1a35}">
+      <IDSymbol name="ToonPaneelCommandId" value="0x0100" />
+    </GuidSymbol>
+  </Symbols>
+</CommandTable>
